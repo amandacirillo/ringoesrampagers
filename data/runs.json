@@ -7,13 +7,13 @@
   "runs": [
     {
       "id": "run_1",
-      "label": "Track Night",
-      "sortDate": "2026-09-29",
+      "label": "Special Event",
+      "sortDate": "2026-12-24",
       "day": "Tuesday",
-      "date": "Up to you",
-      "time": "6:30 PM",
+      "date": "Christmas Eve Run",
+      "time": "8:00 AM",
       "location": "",
-      "notes": "",
+      "notes": "More info to come!",
       "workout": "You decide",
       "active": "true"
     }
