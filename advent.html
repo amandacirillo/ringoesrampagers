@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Running Advent Calendar | Ringoes Rampagers</title>
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@400;600;700&display=swap');
+*, *::before, *::after { box-sizing: border-box; margin: 0; padding: 0; }
+:root {
+  --navy: #5b2ebd; --mid: #9370e8; --light: #cbbff0; --pale: #e8e3f8; --cream: #f6f4fe;
+  --teal: #0eb8a0; --teald: #0a8f7c; --text: #12102a; --muted: #5e5480; --white: #fff;
+}
+body { font-family: 'Nunito', sans-serif; background: var(--cream); color: var(--text); }
+nav { background: var(--navy); padding: 0 2rem; display: flex; align-items: center; justify-content: space-between; position: sticky; top: 0; z-index: 100; height: 56px; }
+.nav-logo { font-family: 'Bebas Neue', sans-serif; font-size: 22px; color: var(--light); letter-spacing: 1px; text-decoration: none; }
+.nav-back { color: #b0c8ee; text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 10px; border-radius: 6px; }
+.nav-back:hover { background: rgba(255,255,255,0.1); }
+.hero { background: var(--navy); padding: 48px 2rem; text-align: center; }
+.hero h1 { font-family: 'Bebas Neue', sans-serif; font-size: clamp(44px, 9vw, 76px); color: var(--cream); letter-spacing: 2px; line-height: 0.95; }
+.hero p { color: #b0c8ee; margin-top: 10px; }
+.section { padding: 40px 1.5rem; max-width: 860px; margin: 0 auto; }
+.today { background: var(--white); border: 3px solid var(--teal); border-radius: 16px; padding: 28px; text-align: center; margin-bottom: 32px; }
+.today-label { font-size: 12px; font-weight: 700; letter-spacing: 2px; text-transform: uppercase; color: var(--teald); }
+.today-day { font-family: 'Bebas Neue', sans-serif; font-size: 56px; color: var(--navy); line-height: 1; margin: 6px 0; }
+.today-text { font-size: 20px; font-weight: 700; line-height: 1.4; }
+.btn-primary { background: var(--teal); color: #fff; padding: 12px 28px; border-radius: 30px; font-weight: 700; font-size: 14px; text-decoration: none; display: inline-block; margin-top: 18px; }
+.btn-primary:hover { background: var(--teald); }
+h2 { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--navy); letter-spacing: 1px; margin-bottom: 14px; }
+.grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); gap: 12px; }
+.day { background: var(--white); border-radius: 12px; padding: 12px; border: 1.5px solid var(--pale); min-height: 110px; }
+.day .n { font-family: 'Bebas Neue', sans-serif; font-size: 26px; color: var(--navy); }
+.day .t { font-size: 13px; color: var(--muted); line-height: 1.35; }
+.day.current { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
+.day.locked { background: var(--pale); }
+.day.locked .t { font-style: italic; }
+.empty { text-align: center; color: var(--muted); padding: 20px; }
+</style>
+</head>
+<body>
+<nav>
+  <a class="nav-logo" href="index.html">Ringoes Rampagers</a>
+  <a class="nav-back" href="index.html">&larr; Back to Home</a>
+</nav>
+
+<div class="hero">
+  <h1>Running Advent Calendar</h1>
+  <p>A new challenge every day in December. Lace up!</p>
+</div>
+
+<div class="section">
+  <div id="today"></div>
+  <h2>All Challenges</h2>
+  <div id="grid" class="grid"></div>
+</div>
+
+<script>
+function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
+
+fetch('data/advent.json?_=' + Date.now())
+  .then(r => r.json())
+  .then(cfg => {
+    const now = new Date();
+    const inMonth = now.getFullYear() === cfg.year && now.getMonth() + 1 === cfg.month;
+    const past = now > new Date(cfg.year, cfg.month - 1, 26);
+    const today = inMonth ? now.getDate() : (past ? 26 : 0);
+    const link = cfg.calendarUrl
+      ? `<a class="btn-primary" href="${esc(cfg.calendarUrl)}" target="_blank" rel="noopener">${esc(cfg.calendarLabel || 'View the full advent calendar')}</a>` : '';
+
+    const todayText = (cfg.challenges[today] || '').trim();
+    document.getElementById('today').innerHTML = today >= 1 && today <= 25
+      ? `<div class="today"><div class="today-label">Today&rsquo;s Challenge</div>
+         <div class="today-day">Day ${today}</div>
+         <div class="today-text">${todayText ? esc(todayText) : 'Coming soon!'}</div>${link}</div>`
+      : `<div class="today"><div class="today-label">${past ? 'Thanks for running with us!' : 'Starting December 1'}</div>
+         <div class="today-text">${past ? 'This year&rsquo;s advent calendar has wrapped up.' : 'Check back on Dec 1 for the first challenge.'}</div>${link}</div>`;
+
+    let html = '';
+    for (let d = 1; d <= 25; d++) {
+      const txt = (cfg.challenges[d] || '').trim();
+      const unlocked = d <= today && txt;
+      html += `<div class="day${d === today ? ' current' : ''}${unlocked ? '' : ' locked'}">
+        <div class="n">${d}</div><div class="t">${unlocked ? esc(txt) : (d <= today ? 'Coming soon' : 'Locked')}</div></div>`;
+    }
+    document.getElementById('grid').innerHTML = html;
+  })
+  .catch(() => { document.getElementById('today').innerHTML = '<p class="empty">Could not load the calendar. Please try again later.</p>'; });
+</script>
+</body>
+</html>

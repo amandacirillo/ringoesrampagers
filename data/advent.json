@@ -1,0 +1,11 @@
+{
+  "year": 2026,
+  "month": 12,
+  "calendarUrl": "",
+  "calendarLabel": "View the full advent calendar",
+  "challenges": {
+    "1": "Placeholder: edit data/advent.json with each day's challenge",
+    "2": "",
+    "3": ""
+  }
+}
