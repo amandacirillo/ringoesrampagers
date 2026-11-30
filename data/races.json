@@ -1,7 +1,7 @@
 {
   "races": [
     {
-      "id": "race_6",
+      "id": "race_1",
       "name": "The Jim Thorpe Area Running Festival",
       "date": "2027-04-24",
       "distance": "Marathon",
@@ -11,7 +11,7 @@
       "active": "true"
     },
     {
-      "id": "race_8",
+      "id": "race_2",
       "name": "Houston Marathon",
       "date": "2027-01-17",
       "distance": "Marathon",
@@ -21,7 +21,7 @@
       "active": "true"
     },
     {
-      "id": "race_9",
+      "id": "race_3",
       "name": "Delaware River Loop Series",
       "date": "2026-12-19",
       "distance": "Other",
