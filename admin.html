@@ -301,6 +301,16 @@ nav{background:var(--navy);padding:0 2rem;display:flex;align-items:center;justif
     <div class="empty-state" id="races-empty-state">No races added yet. Hit "+ Add Race" to add one.</div>
   </div>
 
+  <!-- ADVENT CALENDAR -->
+  <div class="section-header" style="margin-top:36px;">
+    <div class="section-label">🎄 Advent Calendar</div>
+  </div>
+  <div class="admin-card" style="padding:16px;">
+    <label style="font-size:12px;font-weight:700;">Full calendar link (optional)</label>
+    <input type="text" id="advent-url" placeholder="https://..." style="width:100%;padding:8px;margin:4px 0 14px;border:1.5px solid #d0dcf0;border-radius:8px;font:inherit;">
+    <div id="advent-days"></div>
+  </div>
+
   <!-- PHOTOS -->
   <div class="section-header" style="margin-top:36px;">
     <div class="section-label">📸 Club Photos</div>
@@ -563,6 +573,7 @@ function init() {
   } catch {}
   populateForm(stored || DEFAULT_SCHEDULE);
   initRaces();
+  initAdvent();
   initPhotos();
 }
 
@@ -765,6 +776,7 @@ async function publishSchedule() {
 
     // Also publish races.json
     try { await publishRaces(); } catch(e) { console.warn('races publish skipped:', e); }
+    try { await publishAdvent(); } catch(e) { console.warn('advent publish skipped:', e); }
 
     btn.disabled = false;
     btn.innerHTML = '✅ Published!';
@@ -1111,6 +1123,53 @@ async function publishRaces() {
     body: JSON.stringify(body),
   });
   if (!res.ok) throw new Error((await res.json()).message || 'races publish failed');
+}
+
+// ── ADVENT ADMIN ─────────────────────────────────────────────────────
+let adventCfg = { year: 2026, month: 12, calendarLabel: 'View the full advent calendar' };
+
+function initAdvent() {
+  const wrap = document.getElementById('advent-days');
+  wrap.innerHTML = '';
+  for (let d = 1; d <= 25; d++) {
+    const row = document.createElement('div');
+    row.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;';
+    row.innerHTML = `<span style="width:56px;font-weight:700;">Day ${d}</span>` +
+      `<input type="text" class="advent-day" data-day="${d}" style="flex:1;padding:8px;border:1.5px solid #d0dcf0;border-radius:8px;font:inherit;">`;
+    wrap.appendChild(row);
+  }
+  fetch('data/advent.json?v=' + Date.now())
+    .then(r => r.ok ? r.json() : null)
+    .then(data => {
+      if (!data) return;
+      adventCfg = { ...adventCfg, year: data.year, month: data.month, calendarLabel: data.calendarLabel || adventCfg.calendarLabel };
+      document.getElementById('advent-url').value = data.calendarUrl || '';
+      Object.entries(data.challenges || {}).forEach(([d, t]) => {
+        const el = wrap.querySelector(`.advent-day[data-day="${d}"]`);
+        if (el) el.value = t;
+      });
+    })
+    .catch(() => {});
+}
+
+async function publishAdvent() {
+  const s = getGhSettings();
+  if (!s || !s.user || !s.repo || !s.token) return;
+  const challenges = {};
+  document.querySelectorAll('.advent-day').forEach(el => { challenges[el.dataset.day] = el.value.trim(); });
+  const payload = { ...adventCfg, calendarUrl: document.getElementById('advent-url').value.trim(), challenges };
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify(payload, null, 2))));
+  const apiUrl  = `https://api.github.com/repos/${s.user}/${s.repo}/contents/data/advent.json`;
+  const headers = { 'Authorization': `token ${s.token}`, 'Accept': 'application/vnd.github+json' };
+
+  let sha = null;
+  const check = await fetch(`${apiUrl}?ref=${s.branch}`, { headers });
+  if (check.ok) sha = (await check.json()).sha;
+
+  const body = { message: 'Update advent calendar', content, branch: s.branch };
+  if (sha) body.sha = sha;
+  const res = await fetch(apiUrl, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error((await res.json()).message || 'advent publish failed');
 }
 
 // ── PUBLISH PHOTO MANIFEST ────────────────────────────────
