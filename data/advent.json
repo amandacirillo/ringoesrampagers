@@ -1,15 +1,15 @@
 {
   "year": 2026,
   "month": 12,
-  "calendarUrl": "",
   "calendarLabel": "View the full advent calendar",
+  "calendarUrl": "",
   "challenges": {
     "1": "🎄 Deck the Halls – Run 3 miles while wearing red.",
     "2": "🎁 Gift Yourself – Run whatever distance makes you happy.",
     "3": "❄️ Winter Wonderland – Find a pretty route you've never run before.",
-    "4": "🏃 Speedy Elf – 6 x 100m strides.",
+    "4": "🕎 Festival of Lights – Run 8 × 100m strides (one for each night of Hanukkah), with an easy jog or walk between each.",
     "5": "☕ Friendship Run – Run with a friend",
-    "6": "🔔 Jingle Bells – Run with a holiday playlist, podcast, or movie.",
+    "6": "🔔 Jingle Bells – Run with a holiday playlist, podcast, or movie.  🏃 Speedy Elf – 6 x 100m strides.",
     "7": "🏅 Personal Best – Try to beat a distance or pace milestone.",
     "8": "🎅 Santa's Shuffle – Run a mile as SLOW as you can, but no walking/stopping!",
     "9": "⭐ Shine Bright – Run a route with holiday lights.",
