@@ -311,6 +311,17 @@ nav{background:var(--navy);padding:0 2rem;display:flex;align-items:center;justif
     <div id="advent-days"></div>
   </div>
 
+  <!-- RESOLUTIONS -->
+  <div class="section-header" style="margin-top:36px;">
+    <div class="section-label">🎆 New Year's Resolutions</div>
+    <button class="add-run-btn" onclick="addResolution()">+ Add Resolution</button>
+  </div>
+  <div class="admin-card" style="padding:16px;">
+    <div style="font-size:12px;color:#5e5480;margin-bottom:10px;">New submissions arrive by email. Add the ones you approve here, then Publish.</div>
+    <div id="res-admin-list"></div>
+    <div class="empty-state" id="res-empty-state">No resolutions yet.</div>
+  </div>
+
   <!-- PHOTOS -->
   <div class="section-header" style="margin-top:36px;">
     <div class="section-label">📸 Club Photos</div>
@@ -574,6 +585,7 @@ function init() {
   populateForm(stored || DEFAULT_SCHEDULE);
   initRaces();
   initAdvent();
+  initResolutions();
   initPhotos();
 }
 
@@ -777,6 +789,7 @@ async function publishSchedule() {
     // Also publish races.json
     try { await publishRaces(); } catch(e) { console.warn('races publish skipped:', e); }
     try { await publishAdvent(); } catch(e) { console.warn('advent publish skipped:', e); }
+    try { await publishResolutions(); } catch(e) { console.warn('resolutions publish skipped:', e); }
 
     btn.disabled = false;
     btn.innerHTML = '✅ Published!';
@@ -1170,6 +1183,55 @@ async function publishAdvent() {
   if (sha) body.sha = sha;
   const res = await fetch(apiUrl, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
   if (!res.ok) throw new Error((await res.json()).message || 'advent publish failed');
+}
+
+// ── RESOLUTIONS ADMIN ────────────────────────────────────────────────
+function addResolution(data) {
+  const row = document.createElement('div');
+  row.className = 'res-row';
+  row.style.cssText = 'display:flex;gap:8px;align-items:center;margin-bottom:6px;';
+  row.innerHTML = '<input type="text" class="res-name" placeholder="First name" style="width:130px;padding:8px;border:1.5px solid #d0dcf0;border-radius:8px;font:inherit;">' +
+    '<input type="text" class="res-text" placeholder="Resolution" style="flex:1;padding:8px;border:1.5px solid #d0dcf0;border-radius:8px;font:inherit;">' +
+    '<button type="button" title="Delete" style="border:none;background:none;font-size:18px;cursor:pointer;">🗑️</button>';
+  if (data) {
+    row.querySelector('.res-name').value = data.name || '';
+    row.querySelector('.res-text').value = data.text || '';
+  }
+  row.querySelector('button').onclick = () => { row.remove(); syncResEmpty(); };
+  document.getElementById('res-admin-list').appendChild(row);
+  syncResEmpty();
+}
+
+function syncResEmpty() {
+  document.getElementById('res-empty-state').style.display =
+    document.querySelector('#res-admin-list .res-row') ? 'none' : '';
+}
+
+function initResolutions() {
+  fetch('data/resolutions.json?v=' + Date.now())
+    .then(r => r.ok ? r.json() : { resolutions: [] })
+    .then(d => (d.resolutions || []).forEach(addResolution))
+    .catch(() => {});
+}
+
+async function publishResolutions() {
+  const s = getGhSettings();
+  if (!s || !s.user || !s.repo || !s.token) return;
+  const resolutions = Array.from(document.querySelectorAll('#res-admin-list .res-row'))
+    .map(r => ({ name: r.querySelector('.res-name').value.trim(), text: r.querySelector('.res-text').value.trim() }))
+    .filter(r => r.text);
+  const content = btoa(unescape(encodeURIComponent(JSON.stringify({ resolutions }, null, 2))));
+  const apiUrl  = `https://api.github.com/repos/${s.user}/${s.repo}/contents/data/resolutions.json`;
+  const headers = { 'Authorization': `token ${s.token}`, 'Accept': 'application/vnd.github+json' };
+
+  let sha = null;
+  const check = await fetch(`${apiUrl}?ref=${s.branch}`, { headers });
+  if (check.ok) sha = (await check.json()).sha;
+
+  const body = { message: 'Update resolutions', content, branch: s.branch };
+  if (sha) body.sha = sha;
+  const res = await fetch(apiUrl, { method: 'PUT', headers: { ...headers, 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
+  if (!res.ok) throw new Error((await res.json()).message || 'resolutions publish failed');
 }
 
 // ── PUBLISH PHOTO MANIFEST ────────────────────────────────
