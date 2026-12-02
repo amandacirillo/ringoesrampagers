@@ -4,18 +4,5 @@
     "location": "Marion Clawson Park, Ringoes",
     "notes": "Three routes available — pick your distance!"
   },
-  "runs": [
-    {
-      "id": "run_1",
-      "label": "Special Event",
-      "sortDate": "2026-12-24",
-      "day": "Tuesday",
-      "date": "Christmas Eve Run",
-      "time": "8:00 AM",
-      "location": "",
-      "notes": "More info to come!",
-      "workout": "You decide",
-      "active": "true"
-    }
-  ]
+  "runs": []
 }
