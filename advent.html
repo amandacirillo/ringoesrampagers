@@ -34,6 +34,12 @@ h2 { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--navy);
 .day.current { border-color: var(--teal); box-shadow: 0 0 0 2px var(--teal); }
 .day.locked { background: var(--pale); }
 .day.locked .t { font-style: italic; }
+.done-wrap { margin-top: 10px; display: flex; align-items: center; gap: 8px; flex-wrap: wrap; justify-content: inherit; }
+.today .done-wrap { justify-content: center; margin-top: 16px; }
+.done-btn { background: var(--teal); color: #fff; border: none; border-radius: 20px; padding: 6px 14px; font: inherit; font-size: 13px; font-weight: 700; cursor: pointer; }
+.done-btn:hover:not(:disabled) { background: var(--teald); }
+.done-btn:disabled { background: var(--light); color: var(--navy); cursor: default; }
+.done-count { font-size: 12px; font-weight: 700; color: var(--muted); }
 .empty { text-align: center; color: var(--muted); padding: 20px; }
 </style>
 </head>
@@ -57,6 +63,52 @@ h2 { font-family: 'Bebas Neue', sans-serif; font-size: 32px; color: var(--navy);
 <script>
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
+// Shared counts via the free Abacus counter service; "once only" is enforced per browser via localStorage.
+const COUNTER = 'https://abacus.jasoncameron.dev';
+const NS = 'ringoesrampagers-advent-2026';
+const DONE_KEY = 'rr_advent_done_2026';
+const counts = {};
+
+function getDone() { try { return JSON.parse(localStorage.getItem(DONE_KEY)) || []; } catch { return []; } }
+
+function doneControls(d) {
+  return `<div class="done-wrap"><button class="done-btn" data-day="${d}" onclick="markDone(${d})">I did it!</button>
+    <span class="done-count" data-day="${d}"></span></div>`;
+}
+
+function renderDone(d) {
+  const done = getDone().includes(d);
+  document.querySelectorAll(`.done-btn[data-day="${d}"]`).forEach(b => {
+    b.disabled = done;
+    b.textContent = done ? '✅ Done!' : 'I did it!';
+  });
+  document.querySelectorAll(`.done-count[data-day="${d}"]`).forEach(c => {
+    c.textContent = counts[d] != null ? `${counts[d]} finished` : '';
+  });
+}
+
+async function loadCount(d) {
+  try {
+    const r = await fetch(`${COUNTER}/get/${NS}/day-${d}`);
+    counts[d] = r.ok ? (await r.json()).value : 0;
+    renderDone(d);
+  } catch {}
+}
+
+async function markDone(d) {
+  const done = getDone();
+  if (done.includes(d)) return;
+  done.push(d);
+  localStorage.setItem(DONE_KEY, JSON.stringify(done));
+  counts[d] = (counts[d] || 0) + 1;
+  renderDone(d);
+  try {
+    const r = await fetch(`${COUNTER}/hit/${NS}/day-${d}`);
+    if (r.ok) counts[d] = (await r.json()).value;
+    renderDone(d);
+  } catch {}
+}
+
 fetch('data/advent.json?_=' + Date.now())
   .then(r => r.json())
   .then(cfg => {
@@ -71,7 +123,8 @@ fetch('data/advent.json?_=' + Date.now())
     document.getElementById('today').innerHTML = today >= 1 && today <= 25
       ? `<div class="today"><div class="today-label">Today&rsquo;s Challenge</div>
          <div class="today-day">Day ${today}</div>
-         <div class="today-text">${todayText ? esc(todayText) : 'Coming soon!'}</div>${link}</div>`
+         <div class="today-text">${todayText ? esc(todayText) : 'Coming soon!'}</div>
+         ${todayText ? doneControls(today) : ''}${link}</div>`
       : `<div class="today"><div class="today-label">${past ? 'Thanks for running with us!' : 'Starting December 1'}</div>
          <div class="today-text">${past ? 'This year&rsquo;s advent calendar has wrapped up.' : 'Check back on Dec 1 for the first challenge.'}</div>${link}</div>`;
 
@@ -80,9 +133,15 @@ fetch('data/advent.json?_=' + Date.now())
       const txt = (cfg.challenges[d] || '').trim();
       const unlocked = d <= today && txt;
       html += `<div class="day${d === today ? ' current' : ''}${unlocked ? '' : ' locked'}">
-        <div class="n">${d}</div><div class="t">${unlocked ? esc(txt) : (d <= today ? 'Coming soon' : 'Locked')}</div></div>`;
+        <div class="n">${d}</div><div class="t">${unlocked ? esc(txt) : (d <= today ? 'Coming soon' : 'Locked')}</div>
+        ${unlocked ? doneControls(d) : ''}</div>`;
     }
     document.getElementById('grid').innerHTML = html;
+
+    // Counter hooks are added after render so the page works even if the counter service is down
+    for (let d = 1; d <= 25; d++) {
+      if ((cfg.challenges[d] || '').trim() && d <= today) { renderDone(d); loadCount(d); }
+    }
   })
   .catch(() => { document.getElementById('today').innerHTML = '<p class="empty">Could not load the calendar. Please try again later.</p>'; });
 </script>
