@@ -57,9 +57,10 @@ textarea { resize: vertical; min-height: 80px; }
     <input id="res-name" type="text" maxlength="40" autocomplete="given-name">
     <label for="res-text">Your resolution</label>
     <textarea id="res-text" maxlength="200" required placeholder="Run my first half marathon!"></textarea>
+    <input id="res-website" type="text" tabindex="-1" autocomplete="off" aria-hidden="true" style="position:absolute;left:-9999px;width:1px;height:1px;">
     <button class="btn" type="submit">Submit</button>
     <p id="res-msg" class="msg"></p>
-    <p style="font-size:12px;color:var(--muted);margin-top:8px;">Submissions are reviewed before they appear on this page.</p>
+    <p style="font-size:12px;color:var(--muted);margin-top:8px;">Please keep it friendly &mdash; the club may remove entries.</p>
   </form>
 </div>
 
@@ -75,6 +76,9 @@ textarea { resize: vertical; min-height: 80px; }
 
 <script>
 const STOP = new Set(('a an and are as at be been but by can do for from get had has have i if in into is it its just my me more of on or our so than that the their them then there these they this to up was we were what when will with would you your im ive id lets').split(' '));
+
+// Paste your Cloudflare Worker URL here (see worker/README.txt)
+const WORKER_URL = '';
 
 function esc(s) { const d = document.createElement('div'); d.textContent = s; return d.innerHTML; }
 
@@ -116,21 +120,30 @@ document.getElementById('res-form').addEventListener('submit', async e => {
   const text = document.getElementById('res-text').value.trim();
   if (!text) return;
   btn.disabled = true; msg.className = 'msg'; msg.textContent = 'Sending…';
+  const name = document.getElementById('res-name').value.trim();
   try {
-    const res = await fetch('https://api.web3forms.com/submit', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
-      body: JSON.stringify({
-        access_key: '6684a662-bbb0-4e8f-9fba-c01fb649e53a',
-        subject: 'New Year\'s Resolution — Ringoes Rampagers',
-        from_name: document.getElementById('res-name').value.trim() || 'Anonymous',
-        resolution: text,
-      }),
-    });
+    // With a worker URL, entries are added to data/resolutions.json automatically; otherwise they are emailed for approval.
+    const res = WORKER_URL
+      ? await fetch(WORKER_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ name, text, website: document.getElementById('res-website').value }),
+        })
+      : await fetch('https://api.web3forms.com/submit', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json', 'Accept': 'application/json' },
+          body: JSON.stringify({
+            access_key: '6684a662-bbb0-4e8f-9fba-c01fb649e53a',
+            subject: 'New Year\'s Resolution — Ringoes Rampagers',
+            from_name: name || 'Anonymous',
+            resolution: text,
+          }),
+        });
     const data = await res.json();
     if (!data.success) throw new Error(data.message);
     e.target.reset();
-    msg.className = 'msg ok'; msg.textContent = 'Thanks! Your resolution was submitted and will appear once approved.';
+    msg.className = 'msg ok';
+    msg.textContent = WORKER_URL ? 'Thanks! Your resolution will show up here in about a minute.' : 'Thanks! Your resolution was submitted and will appear once approved.';
   } catch {
     msg.className = 'msg err'; msg.textContent = 'Sorry, something went wrong. Please try again later.';
   }
