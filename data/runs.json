@@ -16,6 +16,18 @@
       "notes": "Bring a snack to share post run to kick off the holidays!",
       "workout": "",
       "active": "true"
+    },
+    {
+      "id": "run_2",
+      "label": "Special Event",
+      "sortDate": "2027-01-03",
+      "day": "Tuesday",
+      "date": "Amandas's 9th Year of Streaking",
+      "time": "9:00 AM",
+      "location": "Marion Clawson Park?  TBD",
+      "notes": "9mi for 9 years of streaking, or just come for vibes",
+      "workout": "",
+      "active": "true"
     }
   ]
 }
